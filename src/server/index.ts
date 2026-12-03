@@ -15,6 +15,9 @@ import {
   runDiagramStage,
   runProcessStage,
 } from "./orchestrator.js";
+import { body } from "./http.js";
+import { marketRouter, recoverAssessments } from "./market.js";
+import { seedMarketplace } from "./mock/marketSeed.js";
 import { renderReport } from "./report.js";
 import {
   bus,
@@ -33,11 +36,6 @@ import {
 const app = express();
 app.use(express.json({ limit: "2mb" }));
 
-const body = <T extends z.ZodType>(schema: T, req: Request): z.infer<T> => {
-  const r = schema.safeParse(req.body ?? {});
-  if (!r.success) throw new HttpError(400, r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
-  return r.data;
-};
 const id = (req: Request) => String(req.params.id);
 
 app.get("/api/meta", (_req, res) => res.json({ mock: MOCK, model: MODEL }));
@@ -152,6 +150,8 @@ app.get("/api/projects/:id/events", async (req, res) => {
   });
 });
 
+app.use("/api", marketRouter);
+
 // ── static web app (production) ──
 const dist = path.resolve("dist");
 if (existsSync(dist)) {
@@ -177,6 +177,9 @@ for (const p of await listProjects()) {
     });
   }
 }
+
+await recoverAssessments();
+if (MOCK) await seedMarketplace();
 
 const port = Number(process.env.PORT ?? 8787);
 app.listen(port, () => {

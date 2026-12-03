@@ -1,4 +1,4 @@
-import { Check, ChevronRight, Download, FileSearch, Network, Workflow } from "lucide-react";
+import { Check, ChevronRight, Download, FileSearch, Network, Store, Workflow } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AgentEvent, Config } from "../../shared/schemas";
 import { api, type ProjectWithRun, type Role } from "../api";
@@ -31,6 +31,7 @@ export function ProjectPage({ id, role }: { id: string; role: Role }) {
   const [error, setError] = useState<string | null>(null);
   const [stage, setStage] = useState<Stage | null>(null);
   const refetchTimer = useRef<number | undefined>(undefined);
+  const [listingId, setListingId] = useState<string | null | undefined>(undefined); // undefined = still loading
 
   const refresh = useCallback(async () => {
     try {
@@ -43,6 +44,10 @@ export function ProjectPage({ id, role }: { id: string; role: Role }) {
   useEffect(() => {
     refresh();
     api.config().then(setConfig).catch((e) => setError(e.message));
+    api
+      .listings()
+      .then((ls) => setListingId(ls.find((l) => l.projectId === id && l.status !== "closed")?.id ?? null))
+      .catch(() => setListingId(null));
     return api.events(id, (ev) => {
       setEvents((xs) => [...xs, ev]);
       if (["done", "error", "info"].includes(ev.type)) {
@@ -76,9 +81,24 @@ export function ProjectPage({ id, role }: { id: string; role: Role }) {
           <a href="#/" className="text-xs text-slate-400 hover:text-slate-600">Projects</a>
           <h1 className="text-2xl font-bold tracking-tight text-ink">{project.name}</h1>
         </div>
-        <a href={`/api/projects/${project.id}/report.md`}>
-          <Button size="sm" icon={<Download className="size-3.5" />}>Export report (.md)</Button>
-        </a>
+        <div className="flex flex-wrap gap-2">
+          {listingId ? (
+            <a href={`#/market/${listingId}`}>
+              <Button size="sm" icon={<Store className="size-3.5" />}>View marketplace listing</Button>
+            </a>
+          ) : (
+            listingId === null &&
+            role === "business" &&
+            project.design.status === "approved" && (
+              <a href={`#/market/new?project=${project.id}`}>
+                <Button size="sm" variant="primary" icon={<Store className="size-3.5" />}>Post to marketplace</Button>
+              </a>
+            )
+          )}
+          <a href={`/api/projects/${project.id}/report.md`}>
+            <Button size="sm" icon={<Download className="size-3.5" />}>Export report (.md)</Button>
+          </a>
+        </div>
       </div>
 
       <ol className="grid gap-2 md:grid-cols-3">
