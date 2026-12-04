@@ -44,7 +44,6 @@ const listing = (over: Partial<Listing> = {}): Listing => ({
   value: { amount: null, description: "" },
   timeline: { startBy: "2027-02-01", durationWeeks: 10 },
   estimatedFte: 4,
-  projectId: null,
   status: "open",
   awardedInterestId: null,
   interests: [],

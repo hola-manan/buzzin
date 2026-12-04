@@ -61,7 +61,6 @@ const listingInput = (title: string, fte = 3) => ({
   value: { amount: 250000, description: "Saves money" },
   timeline: { startBy: "2027-02-01", durationWeeks: 10 },
   estimatedFte: fte,
-  projectId: null,
 });
 const proposal = (teamId: string, fte = 3) => ({ teamId, pitch: "Pick us", approach: "Plan", proposedFte: fte, proposedCost: 90000, proposedStart: "2027-02-01", durationWeeks: 10 });
 const waitAssessed = async (lid: string) => {

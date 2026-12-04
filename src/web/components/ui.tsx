@@ -1,6 +1,5 @@
 import { Loader2 } from "lucide-react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
-import type { StageStatus } from "../../shared/schemas";
 
 export const cx = (...xs: (string | false | null | undefined)[]) => xs.filter(Boolean).join(" ");
 
@@ -68,24 +67,6 @@ export type Tone = keyof typeof TONES;
 
 export function Badge({ tone = "slate", children, className }: { tone?: Tone; children: ReactNode; className?: string }) {
   return <span className={cx("inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-inset whitespace-nowrap", TONES[tone], className)}>{children}</span>;
-}
-
-export const STATUS_META: Record<StageStatus, { label: string; tone: Tone }> = {
-  idle: { label: "Not started", tone: "slate" },
-  running: { label: "Agents working", tone: "blue" },
-  awaiting_review: { label: "Awaiting review", tone: "amber" },
-  approved: { label: "Approved", tone: "green" },
-  error: { label: "Error", tone: "red" },
-};
-
-export function StatusPill({ status }: { status: StageStatus }) {
-  const m = STATUS_META[status];
-  return (
-    <Badge tone={m.tone}>
-      {status === "running" && <Loader2 className="size-3 animate-spin" />}
-      {m.label}
-    </Badge>
-  );
 }
 
 export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: T; label: string; count?: number }[]; value: T; onChange: (t: T) => void }) {

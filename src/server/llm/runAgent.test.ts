@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { z } from "zod";
-import { DiagramSpec, ProcessAnalysis, TechnicalDesign, TechProfile, DesignReview } from "../../shared/schemas.js";
+import { FitAssessment } from "../../shared/marketplace.js";
 import { __setClient, __setMock, AgentError, runAgent, toInputSchema } from "./runAgent.js";
 
 __setMock(false);
@@ -51,7 +51,7 @@ const submit = (id: string, input: unknown) => ({ type: "tool_use", id, name: "s
 test("returns the first submission that passes schema + validator; errors are fed back", async () => {
   const events: string[] = [];
   const calls = stub([
-    { stop_reason: "tool_use", content: [{ type: "server_tool_use", id: "s1", name: "web_search", input: { query: "postgres 17 eol" } }, submit("t1", { answer: "nope" })] },
+    { stop_reason: "tool_use", content: [{ type: "server_tool_use", id: "s1", name: "web_search", input: { query: "kafka 4.1 release notes" } }, submit("t1", { answer: "nope" })] },
     { stop_reason: "tool_use", content: [submit("t2", { answer: 41 })] },
     { stop_reason: "tool_use", content: [submit("t3", { answer: 42 })] },
   ]);
@@ -73,7 +73,7 @@ test("returns the first submission that passes schema + validator; errors are fe
   assert.ok(p.tools.some((t: any) => t.type === "web_search_20260209" && t.max_uses === 2));
   assert.ok(p.tools.some((t: any) => t.type === "web_fetch_20260209"));
   assert.equal(p.tools[0].eager_input_streaming, true);
-  assert.ok(events.some((e) => e === "search:Searching: postgres 17 eol"));
+  assert.ok(events.some((e) => e === "search:Searching: kafka 4.1 release notes"));
   assert.ok(events.some((e) => e.startsWith("validation:")));
 });
 
@@ -109,8 +109,8 @@ test("gives up after max submit attempts with the last errors attached", async (
   );
 });
 
-test("every agent output schema converts to a JSON-schema tool input", () => {
-  for (const s of [ProcessAnalysis, TechProfile, TechnicalDesign, DesignReview, DiagramSpec]) {
+test("the agent output schema converts to a JSON-schema tool input", () => {
+  for (const s of [FitAssessment]) {
     const j = toInputSchema(s) as Record<string, unknown>;
     assert.equal(j.type, "object");
     assert.equal(j.$schema, undefined);

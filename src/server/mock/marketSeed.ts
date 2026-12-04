@@ -1,4 +1,4 @@
-/** Demo-mode marketplace data: three tech teams, one awarded and one open listing. */
+/** Demo marketplace data: three tech teams, one awarded listing and two open ones. */
 import type { Interest, Listing, Team } from "../../shared/marketplace.js";
 import { addDays, computeMatch, today } from "../../shared/match.js";
 import { mockFit } from "../agents/fitAssessor.js";
@@ -111,7 +111,6 @@ export async function seedMarketplace() {
     value: { amount: 450000, description: "Removes an end-of-life dependency and cuts platform run cost." },
     timeline: { startBy: addDays(t0, -14), durationWeeks: 16 },
     estimatedFte: 4,
-    projectId: null,
   });
   const di = teams[2];
   upgrade.interests.push(
@@ -147,11 +146,42 @@ export async function seedMarketplace() {
     value: { amount: 600000, description: "Cuts returns handling cost per item by about 40% and reduces 'where is my refund' calls." },
     timeline: { startBy: addDays(t0, 21), durationWeeks: 12 },
     estimatedFte: 4,
-    projectId: null,
   });
   const all = [upgrade];
   returns.interests.push(
     interest(returns, teams[1], { pitch: "We built the customer self-service portal this extends; same stack, same gateway.", approach: "Extend the existing portal with a returns module: React UI, a Node.js returns service behind Kong, PostgreSQL for return cases. Carrier label API via an adapter. Two-week discovery, then 2-week increments.", proposedFte: 4, proposedCost: 144000, proposedStart: addDays(t0, 21), durationWeeks: 12 }, all),
   );
   await listingStore.create(returns);
+
+  // Open, no interest yet: a good one to try expressing interest on.
+  await listingStore.create(
+    listing("supplier", {
+      title: "Supplier onboarding",
+      businessUnit: "Procurement",
+      contact: "Head of Procurement",
+      summary: "Replace the email-and-spreadsheet supplier onboarding with a workflow: request, spend-based approval, supplier self-service document upload, sanctions screening and vendor creation in SAP.",
+      requirements: [
+        "Requesters submit a supplier request with contact, country and estimated annual spend",
+        "Spend above 50,000 EUR needs the cost-centre owner's approval",
+        "Suppliers upload registration, tax and bank documents through a secure, time-limited link",
+        "Sanctions and credit screening runs automatically; analysts review potential matches",
+        "Approved suppliers are created in SAP with no re-keying",
+        "Immutable audit trail kept for 10 years",
+      ],
+      techNeeds: [
+        { name: "Camunda", version: "8.8", importance: "must" },
+        { name: "Spring Boot", version: "3.5", importance: "must" },
+        { name: "React", version: "19.2", importance: "must" },
+        { name: "PostgreSQL", version: "17", importance: "must" },
+        { name: "Keycloak", version: "26.4", importance: "must" },
+        { name: "Apache Kafka", version: "4.1", importance: "nice" },
+        { name: "SAP integration", version: null, importance: "nice" },
+      ],
+      currency: "USD",
+      budget: 250000,
+      value: { amount: 400000, description: "Onboarding time from 3 weeks to 4 days, and no more payments to unscreened suppliers." },
+      timeline: { startBy: addDays(t0, 30), durationWeeks: 16 },
+      estimatedFte: 5,
+    }),
+  );
 }

@@ -1,9 +1,9 @@
 {
-  "name": "buzzin",
+  "name": "buzzin-marketplace",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Multi-agent business-process → technical architecture assistant",
+  "description": "Internal project marketplace: business posts projects, tech teams express interest, business picks the team",
   "scripts": {
     "dev": "concurrently -k -n api,web -c blue,magenta \"tsx watch src/server/index.ts\" \"vite\"",
     "dev:demo": "concurrently -k -n api,web -c blue,magenta \"BUZZIN_MOCK=1 tsx watch src/server/index.ts\" \"vite\"",
@@ -14,7 +14,6 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",
-    "elkjs": "^0.12.2",
     "express": "^5.3.0",
     "lucide-react": "^1.85.0",
     "react": "^19.3.1",

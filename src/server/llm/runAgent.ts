@@ -1,5 +1,5 @@
 /**
- * Generic agent loop used by every Buzzin agent.
+ * Generic agent loop for Buzzin agents (today: the marketplace Fit Assessor).
  *
  * - Server-side web_search / web_fetch tools let the agent research on its own.
  * - The agent finishes by calling a `submit_*` tool whose input schema is the
@@ -10,10 +10,10 @@
  */
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
-import type { AgentEvent } from "../../shared/schemas.js";
 
 export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
-export type Emit = (type: AgentEvent["type"], message: string) => void;
+export type AgentEventType = "start" | "search" | "fetch" | "progress" | "validation" | "done" | "error" | "info";
+export type Emit = (type: AgentEventType, message: string) => void;
 
 export const MODEL = process.env.BUZZIN_MODEL ?? "claude-opus-5-5";
 export let MOCK = process.env.BUZZIN_MOCK === "1";
@@ -213,6 +213,6 @@ async function runMock<T>(spec: AgentSpec<T>): Promise<T> {
   return out;
 }
 
-function emit<T>(spec: AgentSpec<T>, type: AgentEvent["type"], message: string) {
+function emit<T>(spec: AgentSpec<T>, type: AgentEventType, message: string) {
   spec.emit(type, message);
 }

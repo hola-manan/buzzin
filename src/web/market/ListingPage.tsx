@@ -1,4 +1,4 @@
-import { ArrowLeft, Award, Ban, CheckCircle2, ExternalLink, Loader2, Lock, Pencil, RefreshCw, RotateCcw, Send, Sparkles, Star, Trash2, Undo2 } from "lucide-react";
+import { ArrowLeft, Award, Ban, CheckCircle2, Loader2, Lock, Pencil, RefreshCw, RotateCcw, Send, Sparkles, Star, Trash2, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import type { Interest, Listing, Team } from "../../shared/marketplace";
 import { estimateCost, isActive } from "../../shared/match";
@@ -8,7 +8,7 @@ import { Badge, Button, Card, cx, ErrorBox, Input, Textarea } from "../component
 import { Fact, Field, fmtDate, InterestBadge, LEVEL_META, ListingBadge, MatchPanel, money, ScoreBadge } from "./common";
 
 export function ListingPage({ id, role, team }: { id: string; role: Role; team: TeamSummary | null }) {
-  const asTeam = role === "architect" ? team : null;
+  const asTeam = role === "team" ? team : null;
   const [d, setD] = useState<ListingDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -78,11 +78,6 @@ export function ListingPage({ id, role, team }: { id: string; role: Role; team: 
                 <span className="font-semibold text-honey-700">Business value. </span>
                 {l.value.description}
               </div>
-            )}
-            {d.project && (
-              <a href={`#/p/${d.project.id}`} className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-honey-700 hover:underline">
-                <ExternalLink className="size-3.5" /> Open the Buzzin design and architecture diagram
-              </a>
             )}
           </Card>
           <Card title={`Requirements (${l.requirements.length})`}>

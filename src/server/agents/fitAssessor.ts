@@ -1,8 +1,7 @@
 import { FitAssessment, type Interest, type Listing, type MatchBreakdown, type Team } from "../../shared/marketplace.js";
-import type { TechnicalDesign } from "../../shared/schemas.js";
 import { runAgent, type Emit } from "../llm/runAgent.js";
 
-const SYSTEM = `You are the Fit Assessor agent in Buzzin's internal project marketplace. Business teams post projects; internal tech teams express interest with a proposal; the business picks one team. You help the business decide by assessing one team's proposal against one project.
+const SYSTEM = `You are the Fit Assessor agent in Buzzin, an internal project marketplace. Business teams post projects; internal tech teams express interest with a proposal; the business picks one team. You help the business decide by assessing one team's proposal against one project.
 
 You get the listing, the team profile (capacity, skills with levels, history of work), the team's proposal, and a deterministic match breakdown that has already been computed. The match facts are authoritative: never claim the team has a skill listed as missing, or capacity it doesn't have. Add judgement the numbers can't:
 - Does the history of work show the team has delivered something of similar shape, scale or domain, not just used the same tools?
@@ -27,30 +26,21 @@ export function validateFit(a: FitAssessment): string[] {
   return errs;
 }
 
-type Ctx = { listing: Listing; team: Team; interest: Interest; design: TechnicalDesign | null; emit: Emit };
+type Ctx = { listing: Listing; team: Team; interest: Interest; emit: Emit };
 
-export function runFitAssessor({ listing, team, interest, design, emit }: Ctx) {
+export function runFitAssessor({ listing, team, interest, emit }: Ctx) {
   const { interests: _i, ...listingOnly } = listing;
   const { match, assessment: _a, assessmentStatus: _s, assessmentError: _e, status: _st, ...proposal } = interest;
-  const designBrief = design && {
-    overview: design.overview,
-    architectureStyle: design.architectureStyle,
-    components: design.components.map((c) => ({ name: c.name, kind: c.kind, technology: c.technology && `${c.technology.name} ${c.technology.version}` })),
-    nfrs: design.nfrs.map((n) => `${n.category}: ${n.requirement}`),
-  };
   return runAgent({
     agent: `Fit Assessor: ${team.name}`,
     system: SYSTEM,
     user: [
       `<listing>\n${JSON.stringify(listingOnly)}\n</listing>`,
-      designBrief ? `<approved_technical_design>\n${JSON.stringify(designBrief)}\n</approved_technical_design>` : "",
       `<team>\n${JSON.stringify(team)}\n</team>`,
       `<proposal>\n${JSON.stringify(proposal)}\n</proposal>`,
       `<deterministic_match>\n${JSON.stringify(match)}\n</deterministic_match>`,
       "Assess this team's fit and submit your assessment.",
-    ]
-      .filter(Boolean)
-      .join("\n\n"),
+    ].join("\n\n"),
     schema: FitAssessment,
     submitTool: { name: "submit_fit_assessment", description: "Submit the fit assessment for this team and proposal." },
     validate: validateFit,

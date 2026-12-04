@@ -13,7 +13,7 @@ import {
 import { addDays, committedFte, computeMatch, engagements, isActive, peakCommittedFte, today } from "../shared/match.js";
 import { runFitAssessor } from "./agents/fitAssessor.js";
 import { body } from "./http.js";
-import { getProject, HttpError, listingStore, teamStore } from "./store.js";
+import { HttpError, listingStore, teamStore } from "./store.js";
 
 export const marketRouter = Router();
 const newId = () => randomUUID().slice(0, 8);
@@ -46,8 +46,7 @@ function assess(listingId: string, interestId: string) {
       const interest = listing.interests.find((i) => i.id === interestId);
       if (!interest) return;
       const team = await teamStore.get(interest.teamId);
-      const project = listing.projectId ? await getProject(listing.projectId).catch(() => null) : null;
-      const result = await runFitAssessor({ listing, team, interest, design: project?.design.design ?? null, emit: () => {} });
+      const result = await runFitAssessor({ listing, team, interest, emit: () => {} });
       await listingStore.update(listingId, (l) => {
         const i = l.interests.find((x) => x.id === interestId);
         if (i) Object.assign(i, { assessment: result, assessmentStatus: "done", assessmentError: null, updatedAt: now() });
@@ -153,42 +152,8 @@ marketRouter.get("/listings", async (req, res) => {
   );
 });
 
-/** Prefill a listing from a Buzzin project's analysis and technical design. */
-marketRouter.get("/listings/draft-from-project/:projectId", async (req, res) => {
-  const p = await getProject(param(req, "projectId"));
-  const a = p.process.analysis;
-  const d = p.design.design;
-  if (!a || !d) throw new HttpError(409, "The project needs a process analysis and a technical design first.");
-  const seen = new Set<string>();
-  const techNeeds = d.components.flatMap((c) => {
-    if (!c.technology || seen.has(c.technology.catalogId)) return [];
-    seen.add(c.technology.catalogId);
-    return [{ name: c.technology.name, version: c.technology.version, importance: "must" as const }];
-  });
-  const draft: Omit<ListingInput, "budget"> & { budget: number | null } = {
-    title: p.name,
-    businessUnit: "",
-    contact: a.process.owner ?? "",
-    summary: a.summary,
-    requirements: [
-      ...a.process.steps.map((s) => `${s.name}: ${s.description}`),
-      ...d.nfrs.map((n) => `${n.category.replace("_", " ")}: ${n.requirement}`),
-      ...d.techGaps.map((g) => `Capability gap: ${g.need} (${g.suggestion})`),
-    ].map((r) => r.slice(0, 600)),
-    techNeeds,
-    currency: "USD",
-    budget: null,
-    value: { amount: null, description: a.process.outcome },
-    timeline: { startBy: addDays(today(), 30), durationWeeks: 16 },
-    estimatedFte: Math.min(12, Math.max(2, Math.round(d.components.filter((c) => c.kind !== "external").length / 3))),
-    projectId: p.id,
-  };
-  res.json(draft);
-});
-
 marketRouter.post("/listings", async (req, res) => {
   const input = body(ListingInput, req);
-  if (input.projectId) await getProject(input.projectId);
   const l: Listing = { ...input, id: newId(), status: "open", awardedInterestId: null, interests: [], createdAt: now(), updatedAt: now() };
   res.status(201).json(await listingStore.create(l));
 });
@@ -197,7 +162,6 @@ marketRouter.get("/listings/:id", async (req, res) => {
   const teamId = typeof req.query.teamId === "string" ? req.query.teamId : null;
   const [listing, teams, listings] = await Promise.all([listingStore.get(param(req, "id")), teamStore.list(), listingStore.list()]);
   const team = teamId ? teams.find((t) => t.id === teamId) : undefined;
-  const project = listing.projectId ? await getProject(listing.projectId).catch(() => null) : null;
   const ids = new Set(listing.interests.map((i) => i.teamId));
   res.json({
     // Sealed proposals: a team only ever sees its own interest.
@@ -209,7 +173,6 @@ marketRouter.get("/listings/:id", async (req, res) => {
       ),
     ),
     match: team ? computeMatch(listing, team, listings) : null,
-    project: project && { id: project.id, name: project.name, design: project.design.status, diagram: project.diagram.status },
   });
 });
 

@@ -103,7 +103,6 @@ export const ListingInput = z.object({
   }),
   timeline: z.object({ startBy: IsoDate, durationWeeks: z.number().int().min(1).max(260) }),
   estimatedFte: z.number().min(0.5).max(200),
-  projectId: z.string().nullable(),
 });
 export type ListingInput = z.infer<typeof ListingInput>;
 

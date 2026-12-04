@@ -1,9 +1,9 @@
-import { ArrowLeft, Loader2, Plus, Sparkles, X } from "lucide-react";
+import { ArrowLeft, Loader2, Plus, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ListingInput, type Currency, type TechNeed } from "../../shared/marketplace";
 import { addDays, today } from "../../shared/match";
-import type { CatalogEntry } from "../../shared/schemas";
-import { api, type ListingDraft, type ProjectSummary } from "../api";
+import { techMatches } from "../../shared/match";
+import { api, type ListingDraft } from "../api";
 import { navigate } from "../App";
 import { Button, Card, ErrorBox, Input, Textarea } from "../components/ui";
 import { CURRENCIES, Field, Select } from "./common";
@@ -20,14 +20,13 @@ const blank = (): ListingDraft => ({
   value: { amount: null, description: "" },
   timeline: { startBy: addDays(today(), 30), durationWeeks: 12 },
   estimatedFte: 3,
-  projectId: null,
 });
 
-export function ListingEditor({ id, projectId }: { id?: string; projectId?: string }) {
-  const [f, setF] = useState<ListingDraft | null>(id || projectId ? null : blank());
+export function ListingEditor({ id }: { id?: string }) {
+  const [f, setF] = useState<ListingDraft | null>(id ? null : blank());
   const [reqText, setReqText] = useState("");
-  const [projects, setProjects] = useState<ProjectSummary[]>([]);
-  const [catalog, setCatalog] = useState<CatalogEntry[]>([]);
+  /** Skills teams offer, most common first: suggestions for technical needs. */
+  const [offered, setOffered] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -35,24 +34,24 @@ export function ListingEditor({ id, projectId }: { id?: string; projectId?: stri
     setF(d);
     setReqText(d.requirements.join("\n"));
   };
-  const prefill = (pid: string) =>
-    api
-      .draftFromProject(pid)
-      .then(fill)
-      .catch((e) => setError(e.message));
-
   useEffect(() => {
-    api.projects().then((ps) => setProjects(ps.filter((p) => p.stages.design === "approved" || p.stages.design === "awaiting_review"))).catch(() => {});
-    api.config().then((c) => setCatalog(c.catalog.filter((x) => x.enabled))).catch(() => {});
+    api
+      .teams()
+      .then((ts) => {
+        const n = new Map<string, number>();
+        for (const s of ts.flatMap((t) => t.skills)) n.set(s.name, (n.get(s.name) ?? 0) + 1);
+        setOffered([...n.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([k]) => k));
+      })
+      .catch(() => {});
     if (id) api.listing(id).then(({ listing: { id: _i, status: _s, awardedInterestId: _a, interests: _x, createdAt: _c, updatedAt: _u, ...rest } }) => fill(rest)).catch((e) => setError(e.message));
-    else if (projectId) void prefill(projectId);
-  }, [id, projectId]);
+  }, [id]);
 
   if (!f) return error ? <ErrorBox>{error}</ErrorBox> : <div className="flex items-center gap-2 text-sm text-slate-500"><Loader2 className="size-4 animate-spin" /> Preparing the listing…</div>;
 
   const set = <K extends keyof ListingDraft>(k: K, v: ListingDraft[K]) => setF({ ...f, [k]: v });
   const setNeed = (i: number, patch: Partial<TechNeed>) => set("techNeeds", f.techNeeds.map((n, k) => (k === i ? { ...n, ...patch } : n)));
   const num = (v: string) => (v === "" ? null : Number(v));
+  const suggest = offered.filter((o) => !f.techNeeds.some((n) => techMatches(n.name, o))).slice(0, 14);
 
   const save = async () => {
     setError(null);
@@ -79,21 +78,6 @@ export function ListingEditor({ id, projectId }: { id?: string; projectId?: stri
         <h1 className="text-2xl font-bold tracking-tight text-ink">{id ? "Edit listing" : "Post a project"}</h1>
       </div>
 
-      {!id && projects.length > 0 && (
-        <Card>
-          <div className="flex flex-wrap items-center gap-3">
-            <Sparkles className="size-4 text-honey-600" />
-            <span className="text-sm text-slate-700">Prefill from a Buzzin project. Requirements come from the process and NFRs, and technical needs from the design.</span>
-            <Select className="ml-auto w-64" value={f.projectId ?? ""} onChange={(e) => (e.target.value ? prefill(e.target.value) : fill(blank()))}>
-              <option value="">Don't link a project</option>
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>{p.name}{p.stages.design !== "approved" ? " (design not approved)" : ""}</option>
-              ))}
-            </Select>
-          </div>
-        </Card>
-      )}
-
       <Card title="The project">
         <div className="space-y-3">
           <Field label="Title"><Input value={f.title} onChange={(e) => set("title", e.target.value)} placeholder="Supplier onboarding" /></Field>
@@ -108,29 +92,12 @@ export function ListingEditor({ id, projectId }: { id?: string; projectId?: stri
 
       <Card
         title="Technical needs"
-        subtitle="Teams are matched against these. Must-haves count double."
-        actions={
-          catalog.length > 0 && (
-            <Select
-              className="h-8 w-48 text-xs"
-              value=""
-              onChange={(e) => {
-                const c = catalog.find((x) => x.id === e.target.value);
-                if (c && !f.techNeeds.some((n) => n.name === c.name)) set("techNeeds", [...f.techNeeds, { name: c.name, version: c.version, importance: "must" }]);
-              }}
-            >
-              <option value="">Add from the catalog…</option>
-              {catalog.map((c) => (
-                <option key={c.id} value={c.id}>{c.name} {c.version}</option>
-              ))}
-            </Select>
-          )
-        }
+        subtitle="Teams are matched against these. Must-haves count double. Use product names; versions are informational."
       >
         <div className="space-y-2">
           {f.techNeeds.map((n, i) => (
             <div key={i} className="grid grid-cols-[minmax(0,1fr)_110px_110px_32px] gap-2">
-              <Input value={n.name} onChange={(e) => setNeed(i, { name: e.target.value })} placeholder="Technology" aria-label="Technology" />
+              <Input value={n.name} list="offered-skills" onChange={(e) => setNeed(i, { name: e.target.value })} placeholder="Technology" aria-label="Technology" />
               <Input value={n.version ?? ""} onChange={(e) => setNeed(i, { version: e.target.value || null })} placeholder="Version" aria-label="Version" />
               <Select value={n.importance} onChange={(e) => setNeed(i, { importance: e.target.value as TechNeed["importance"] })} aria-label="Importance">
                 <option value="must">Must-have</option>
@@ -140,6 +107,21 @@ export function ListingEditor({ id, projectId }: { id?: string; projectId?: stri
             </div>
           ))}
           <Button size="sm" variant="ghost" icon={<Plus className="size-3.5" />} onClick={() => set("techNeeds", [...f.techNeeds, { name: "", version: null, importance: "must" }])}>Add a technology</Button>
+          <datalist id="offered-skills">{offered.map((o) => <option key={o} value={o} />)}</datalist>
+          {suggest.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-3">
+              <span className="text-[11px] text-slate-400">Skills teams offer:</span>
+              {suggest.map((o) => (
+                <button
+                  key={o}
+                  className="rounded-md bg-slate-50 px-1.5 py-0.5 text-[11px] text-slate-600 ring-1 ring-inset ring-slate-200 hover:bg-honey-50 hover:text-honey-700 hover:ring-honey-200"
+                  onClick={() => set("techNeeds", [...f.techNeeds, { name: o, version: null, importance: "must" }])}
+                >
+                  + {o}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </Card>
 

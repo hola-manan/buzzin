@@ -11,7 +11,7 @@ export function MarketplacePage({ role, team }: { role: Role; team: TeamSummary 
   const [listings, setListings] = useState<ListingSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("open");
-  const asTeam = role === "architect" && team;
+  const asTeam = role === "team" && team;
 
   useEffect(() => {
     api.listings(asTeam ? team.id : null).then(setListings).catch((e) => setError(e.message));
@@ -43,7 +43,7 @@ export function MarketplacePage({ role, team }: { role: Role; team: TeamSummary 
         )}
       </div>
 
-      {role === "architect" && !team && (
+      {role === "team" && !team && (
         <div className="rounded-xl border border-honey-200 bg-honey-50 px-4 py-3 text-sm text-honey-700">
           Choose the team you're acting for in the header to see match scores and express interest. No team yet? <a className="font-medium underline" href="#/teams/new">Create its profile</a>.
         </div>
@@ -63,7 +63,7 @@ export function MarketplacePage({ role, team }: { role: Role; team: TeamSummary 
 
       {listings && shown.length === 0 && (
         <Empty icon={<Store className="size-6" />} title={filter === "open" ? "No open projects" : "Nothing here"}>
-          {role === "business" ? "Post a project, or open a Buzzin project with an approved design and use “Post to marketplace”." : "Check back later, or switch the filter."}
+          {role === "business" ? "Post a project to get tech teams interested." : "Check back later, or switch the filter."}
         </Empty>
       )}
 
@@ -85,7 +85,6 @@ function ListingCard({ l, team }: { l: ListingSummary; team: TeamSummary | null 
           <div className="flex flex-wrap items-center gap-1.5">
             <ListingBadge status={l.status} />
             {l.myInterest && <InterestBadge status={l.myInterest.status} />}
-            {l.projectId && <Badge tone="amber">Buzzin design</Badge>}
           </div>
           <h3 className="mt-1.5 font-semibold text-slate-900 group-hover:text-honey-700">{l.title}</h3>
           <p className="text-xs text-slate-400">{[l.businessUnit, l.contact].filter(Boolean).join(" · ")}</p>

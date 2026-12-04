@@ -35,12 +35,12 @@ export function TeamsPage({ role }: { role: Role }) {
           <h1 className="text-2xl font-bold tracking-tight text-ink">Tech teams</h1>
           <p className="mt-1 text-sm text-slate-500">Capacity, skills and track record. These profiles drive the marketplace match scores.</p>
         </div>
-        {role === "architect" && <a href="#/teams/new"><Button variant="primary" icon={<Plus className="size-4" />}>New team</Button></a>}
+        {role === "team" && <a href="#/teams/new"><Button variant="primary" icon={<Plus className="size-4" />}>New team</Button></a>}
       </div>
       {error && <ErrorBox>{error}</ErrorBox>}
       {teams?.length === 0 && (
         <Empty icon={<Users className="size-6" />} title="No teams yet">
-          {role === "architect" ? "Create your team's profile to start expressing interest in projects." : "Tech teams create their profiles from the Tech Architect role."}
+          {role === "team" ? "Create your team's profile to start expressing interest in projects." : "Tech teams create their profiles from the Tech team role."}
         </Empty>
       )}
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -103,7 +103,7 @@ export function TeamPage({ id, role, onChanged }: { id: string; role: Role; onCh
           <h1 className="text-2xl font-bold tracking-tight text-ink">{t.name}</h1>
           <p className="text-sm text-slate-500">Lead: {t.lead || "—"}</p>
         </div>
-        {role === "architect" && (
+        {role === "team" && (
           <div className="flex gap-2">
             <Button size="sm" icon={<Pencil className="size-3.5" />} onClick={() => setEditing(true)}>Edit profile</Button>
             <Button size="sm" variant="danger" icon={<Trash2 className="size-3.5" />} onClick={del}>Delete</Button>
